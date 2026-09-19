@@ -4,7 +4,18 @@
 
 AppShelf is a native macOS app launcher. It reads `.app` bundles from common application folders, organizes them into groups, and opens them from a searchable grid. It features a Launchpad-style tile layout, drag-to-group, disk and memory usage, pinyin search, a global search panel, and a Chinese / English interface.
 
-当前版本 / Current version: `1.4.0`
+当前版本 / Current version: `1.5.0`
+
+## 1.5.0 的新变化 / What's new in 1.5.0
+
+- 内置截图：区域、窗口、全屏三种，选区在冻结的屏幕上完成，不会被中途弹出的窗口改变。
+  Built-in screenshots — region, window, full screen. The selection is made on a frozen frame, so nothing moves under the crosshair.
+- 每个截图命令单独录制全局快捷键，默认 ⌥⇧1 / ⌥⇧2 / ⌥⇧3，避开系统的 ⌘⇧3–5。
+  Each command carries its own global shortcut (⌥⇧1 / ⌥⇧2 / ⌥⇧3 by default), clear of macOS' ⌘⇧3–5.
+- 保存格式、目录、文件名模板、提示音、变暗程度与窗口吸附均可设置；保存后可同时送入剪贴板。
+  Format, folder, file-name template, sound, dimming and window snapping are all settings; a save can also copy.
+- 屏幕录制权限单独处理：未授权时给出系统设置入口，已授权但取不到画面时说明该重启。
+  Screen Recording is handled explicitly: a route to System Settings when it is missing, and a reason when the grant is stale.
 
 ## 1.4.0 的新变化 / What's new in 1.4.0
 
@@ -90,6 +101,10 @@ If you switch between Finder, Launchpad, and Spotlight to find apps, AppShelf gi
 - 分组改动与快捷工具移除可撤销，底栏出现“撤销”按钮。
 - 卡片右键菜单支持显示包内容与拷贝 Bundle ID。
 - 分组图标为可搜索的完整目录，不再只有固定的 15 个。
+- 截图浮层支持拖拽选区、八个手柄调整、方向键微调（按住 ⇧ 每格 10 点）、空格切换整屏，回车复制、⌘S 保存、`esc` 放弃。
+  The overlay drags out a region, resizes from eight handles, nudges with the arrows (⇧ for 10 pt), takes a whole panel with Space, copies on Return, saves on ⌘S, and leaves on `esc`.
+- 光标所在处会自动吸附到最上面的窗口，选区尺寸以像素显示。
+  The pointer snaps to the smallest window under it, and the selection is sized in pixels.
 - 界面支持中文与英文，标题栏可随时切换；外观可跟随系统或固定为浅色 / 深色。
 - The main window is keyboard-driven: ↑↓ to pick a tile, Return to open, `esc` to back out, ⌘F to search, ⌘1–⌘9 for groups, ⌘Z to undo.
 - Hide apps so they leave the list and the search results, with a Hidden view to bring them back.
@@ -118,11 +133,31 @@ If you switch between Finder, Launchpad, and Spotlight to find apps, AppShelf gi
 | ⌘F | 聚焦搜索框 | | ⌘F | Focus the search field |
 | ⌘K | 唤出聚焦搜索浮层 | | ⌘K | Open the floating search panel |
 | ⌥Space | 全局唤出浮层（可改、可停用） | | ⌥Space | Summon the panel from any app |
+| ⌥⇧1 | 全屏截图（可改、可停用） | | ⌥⇧1 | Capture a whole display |
+| ⌥⇧2 | 区域截图（可改、可停用） | | ⌥⇧2 | Capture a region |
+| ⌥⇧3 | 窗口截图（可改、可停用） | | ⌥⇧3 | Capture the window under the pointer |
 | ⌘1 … ⌘9 | 切换到第 1 至 9 个分组 | | ⌘1 … ⌘9 | Jump to a group |
 | ⌘0 | 打开应用架窗口 | | ⌘0 | Open the shelf window |
 | ⌘Z | 撤销上一步分组或排序改动 | | ⌘Z | Undo the last change |
 | ⌥⌘R | 重新扫描应用 | | ⌥⌘R | Rescan applications |
 | ⌘, | 打开设置 | | ⌘, | Open settings |
+
+## 截图权限 / Screen Recording permission
+
+截图需要"屏幕录制"权限。第一次按下截图快捷键时系统会弹出授权框；允许之后**需要重启应用架**，
+因为 ScreenCaptureKit 在进程启动时读取授权状态，之后不会再查。
+
+Screenshots need Screen Recording. The system asks the first time a capture shortcut is used;
+after allowing it, **relaunch AppShelf** — ScreenCaptureKit reads the grant when the process
+starts and never re-reads it.
+
+本仓库的 `Scripts/build-app.sh` 用 ad-hoc 签名（`codesign --sign -`），授权跟着签名走，
+所以每次重新构建都可能要重新勾选。设置面板的"截图"一节会显示当前状态：已授权但读不到画面时，
+它会给出重新授权的提示。
+
+`Scripts/build-app.sh` signs ad-hoc, and the grant is keyed to the signature, so a rebuild may
+ask again. The Screenshots section of Settings shows the live state and says when a re-grant is
+needed.
 
 ## 多语言 / Localization
 
