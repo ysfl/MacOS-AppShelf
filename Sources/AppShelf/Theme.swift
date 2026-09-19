@@ -124,3 +124,10 @@ extension Font {
     /// Sheet and panel headings.
     static let shelfSheetTitle = Font.system(size: 20, weight: .semibold, design: .rounded)
 }
+
+/// The same roles for the AppKit layers: the capture overlay draws its own text, where a
+/// magic size would be exactly the drift the ratchet above exists to stop.
+extension NSFont {
+    /// The selection size badge and window label drawn over a frozen screen.
+    @MainActor static let shelfHUD = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+}

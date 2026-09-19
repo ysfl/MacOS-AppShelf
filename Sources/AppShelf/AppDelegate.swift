@@ -35,10 +35,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         searchPanel = panel
 
-        HotKeyCenter.shared.onTrigger = { [weak self] in
-            self?.toggleSearchPanel()
+        HotKeyCenter.shared.onTrigger = { [weak self] id in
+            guard let self else { return }
+            if id == HotKeySlot.search.rawValue {
+                self.toggleSearchPanel()
+            } else {
+                CaptureCoordinator.shared.handleHotKey(slot: id)
+            }
         }
         registerHotKey()
+        CaptureCoordinator.shared.install()
 
         HotKeyStore.shared.$shortcut
             .sink { [weak self] _ in self?.registerHotKey() }
@@ -74,8 +80,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            // 53 is Escape.
-            guard event.keyCode == 53 else { return event }
+            // 53 is Escape. The capture overlay answers its own Escape from a monitor
+            // installed later, and this one runs first, so it has to stay out of the way.
+            guard event.keyCode == 53, !CaptureCoordinator.shared.isCapturing else { return event }
             DispatchQueue.main.async { self?.handleEscape() }
             return event
         }
@@ -111,6 +118,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         open.target = self
         open.image = symbol("square.grid.3x3.fill")
         menu.addItem(open)
+
+        menu.addItem(.separator())
+        for item in captureMenuItems() { menu.addItem(item) }
 
         if let store, !store.groups.isEmpty {
             menu.addItem(.separator())
@@ -176,6 +186,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let open = NSMenuItem(title: l.t("打开应用架"), action: #selector(openMainWindow(_:)), keyEquivalent: "")
         open.target = self
         menu.addItem(open)
+
+        for item in captureMenuItems() { menu.addItem(item) }
 
         let settings = NSMenuItem(title: l.t("设置…"), action: #selector(openSettings(_:)), keyEquivalent: ",")
         settings.target = self
@@ -257,7 +269,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func registerHotKey() {
-        let registered = HotKeyCenter.shared.register(HotKeyStore.shared.shortcut)
+        let registered = HotKeyCenter.shared.register(HotKeyStore.shared.shortcut, for: .search)
         HotKeyStore.shared.registrationFailed = !registered
     }
 

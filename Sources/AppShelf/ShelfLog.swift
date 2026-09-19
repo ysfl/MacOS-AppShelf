@@ -25,4 +25,6 @@ enum ShelfLog {
     static let discovery = Logger(subsystem: subsystem, category: "discovery")
     /// Export and import of the user's arrangement.
     static let transfer = Logger(subsystem: subsystem, category: "transfer")
+    /// Screen recording permission, capture, and the save that follows it.
+    static let capture = Logger(subsystem: subsystem, category: "capture")
 }

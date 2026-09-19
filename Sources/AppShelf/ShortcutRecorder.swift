@@ -47,6 +47,11 @@ final class ShortcutRecorderCoordinator {
 /// A button that records a global shortcut when pressed.
 struct ShortcutRecorderView: View {
     @Binding var shortcut: HotKey
+    /// Which control this recorder belongs to, for screen readers. The focus-search
+    /// shortcut was the only one, so the label used to be hardcoded.
+    var accessibilityKey: String = "聚焦搜索快捷键"
+    /// What 恢复默认 writes back, since each command has its own default.
+    var fallback: HotKey = .fallback
 
     @State private var isRecording = false
     @State private var message: String?
@@ -63,14 +68,14 @@ struct ShortcutRecorderView: View {
                         .frame(minWidth: 108)
                 }
                 .controlSize(.large)
-                .accessibilityLabel(L10n.shared.t("聚焦搜索快捷键"))
+                .accessibilityLabel(L10n.shared.t(accessibilityKey))
 
                 Button(L10n.shared.t("恢复默认")) {
                     stopRecording()
-                    shortcut = .fallback
+                    shortcut = fallback
                     message = nil
                 }
-                .disabled(shortcut == HotKey.fallback)
+                .disabled(shortcut == fallback)
 
                 if shortcut.isEnabled {
                     Button(L10n.shared.t("清除")) {

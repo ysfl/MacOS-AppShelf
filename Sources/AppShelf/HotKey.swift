@@ -37,31 +37,51 @@ extension KeyModifiers {
     }
 }
 
-/// Registers the hotkey with Carbon so the panel can be opened from any app.
+/// Which command a Carbon registration belongs to.
+///
+/// The raw value is the `EventHotKeyID` the system hands back when the key fires, so the
+/// numbers are part of the persisted contract: never renumber an existing slot.
+enum HotKeySlot: UInt32, CaseIterable {
+    case search = 1
+    case captureRegion = 2
+    case captureWindow = 3
+    case captureFullScreen = 4
+
+    init(_ action: CaptureAction) {
+        switch action {
+        case .region: self = .captureRegion
+        case .window: self = .captureWindow
+        case .fullScreen: self = .captureFullScreen
+        }
+    }
+}
+
+/// Registers hotkeys with Carbon so commands can be opened from any app.
 @MainActor
 final class HotKeyCenter {
     static let shared = HotKeyCenter()
 
     private let signature: OSType = 0x4150_5348 // 'APSH'
-    private let identifier: UInt32 = 1
 
-    private var reference: EventHotKeyRef?
+    private var references: [UInt32: EventHotKeyRef] = [:]
     private var handler: EventHandlerRef?
     private var isHandlerInstalled = false
 
-    /// Invoked on the main thread when the shortcut fires.
-    var onTrigger: (() -> Void)?
+    /// Invoked on the main thread with the slot whose shortcut fired.
+    var onTrigger: ((UInt32) -> Void)?
 
-    /// Registers `shortcut`, replacing the previous registration. Returns false when the
-    /// system refused the combination, which usually means another app already owns it.
+    /// Registers `shortcut` for `slot`, replacing whatever was bound to that slot.
+    /// Returns false when the system refused the combination, which usually means another
+    /// app already owns it.
     @discardableResult
-    func register(_ shortcut: HotKey) -> Bool {
+    func register(_ shortcut: HotKey, for slot: HotKeySlot) -> Bool {
         installHandler()
-        unregister()
+        unregister(slot)
 
         guard shortcut.isEnabled else { return true }
 
-        let hotKeyID = EventHotKeyID(signature: signature, id: identifier)
+        let hotKeyID = EventHotKeyID(signature: signature, id: slot.rawValue)
+        var reference: EventHotKeyRef?
         let status = RegisterEventHotKey(
             shortcut.keyCode,
             shortcut.carbonModifiers,
@@ -71,16 +91,20 @@ final class HotKeyCenter {
             &reference
         )
         if status != noErr {
-            ShelfLog.hotkey.error("Carbon refused keyCode \(shortcut.keyCode) with modifiers \(shortcut.carbonModifiers): OSStatus \(status). Usually another app owns it.")
+            ShelfLog.hotkey.error("Carbon refused slot \(slot.rawValue, privacy: .public) keyCode \(shortcut.keyCode, privacy: .public) with modifiers \(shortcut.carbonModifiers, privacy: .public): OSStatus \(status, privacy: .public). Usually another app owns it.")
+            return false
         }
-        return status == noErr
+        references[slot.rawValue] = reference
+        return true
     }
 
-    func unregister() {
-        if let reference {
-            UnregisterEventHotKey(reference)
-            self.reference = nil
-        }
+    func unregister(_ slot: HotKeySlot) {
+        guard let reference = references.removeValue(forKey: slot.rawValue) else { return }
+        UnregisterEventHotKey(reference)
+    }
+
+    private func trigger(_ id: UInt32) {
+        onTrigger?(id)
     }
 
     private func installHandler() {
@@ -88,8 +112,23 @@ final class HotKeyCenter {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let status = InstallEventHandler(
             GetApplicationEventTarget(),
-            { _, _, _ -> OSStatus in
-                DispatchQueue.main.async { HotKeyCenter.shared.onTrigger?() }
+            { _, eventRef, _ -> OSStatus in
+                // One handler serves every slot, so the event carries which one fired.
+                // Carbon hands the `EventHotKeyID` through the direct-object parameter.
+                var hotKeyID = EventHotKeyID()
+                var dataSize = 0
+                if let eventRef, GetEventParameter(
+                    eventRef,
+                    EventParamName(kEventParamDirectObject),
+                    EventParamType(typeEventHotKeyID),
+                    nil,
+                    MemoryLayout<EventHotKeyID>.size,
+                    &dataSize,
+                    &hotKeyID
+                ) == noErr {
+                    let id = hotKeyID.id
+                    DispatchQueue.main.async { HotKeyCenter.shared.trigger(id) }
+                }
                 return noErr
             },
             1,
