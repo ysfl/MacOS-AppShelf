@@ -31,6 +31,8 @@ public enum ShelfDefaults {
     public static let gridDensity = "AppShelf.gridDensity.v1"
     public static let usage = "AppShelf.usage.v1"
     public static let quickToolsCustom = "AppShelf.quickTools.custom.v1"
+    public static let captureShortcuts = "AppShelf.capture.shortcuts.v1"
+    public static let capturePreferences = "AppShelf.capture.preferences.v1"
     /// Obsolete formats that must be removed on launch, never written again.
     public static let retired = ["AppShelf.sizeCache.v1"]
 }
