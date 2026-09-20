@@ -10,14 +10,6 @@ struct FrozenPanel {
     var geometry: CaptureDisplayGeometry
     var screen: NSScreen
     var image: CGImage
-
-    /// The image has to be drawn at the panel's point size, or a 2x snapshot fills four
-    /// panels' worth of screen.
-    var scaledImage: NSImage {
-        let result = NSImage(cgImage: image, size: geometry.frame.size)
-        result.isTemplate = false
-        return result
-    }
 }
 
 /// The screen as it looked at one instant: every panel's pixels and the window list.

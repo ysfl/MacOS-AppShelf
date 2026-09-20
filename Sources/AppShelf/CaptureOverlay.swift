@@ -116,7 +116,11 @@ final class CaptureOverlayController {
               let surface = panels[index].contentView else { return }
 
         let local = CaptureGeometry.panelRect(rect, in: geometry, primaryHeight: height)
+        // The bar is a hand-built container: `fittingSize` knows the size the buttons need,
+        // but the frame stays .zero until it is given one, and a zero-sized view shows
+        // nothing however correctly it is placed.
         let size = actionBar.fittingSize
+        actionBar.setFrameSize(size)
         var y = local.maxY + 6
         if y + size.height > surface.bounds.height {
             y = max(6, local.maxY - size.height - 6)

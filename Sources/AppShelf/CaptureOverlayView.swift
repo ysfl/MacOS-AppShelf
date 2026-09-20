@@ -56,7 +56,7 @@ final class CaptureOverlayView: NSView {
     // MARK: - Drawing
 
     override func draw(_ dirtyRect: NSRect) {
-        panel.scaledImage.draw(in: bounds, from: .zero, operation: .copy, fraction: 1)
+        drawSnapshot()
 
         guard let pending = session.pendingRect.map({ local($0) }),
               pending.width > 1, pending.height > 1 else {
@@ -69,6 +69,21 @@ final class CaptureOverlayView: NSView {
         fillDimming(around: visible)
         drawSelection(visible)
         drawSizeLabel(for: pending)
+    }
+
+    /// Draws the snapshot through a flipped CTM.
+    ///
+    /// This view is flipped so its coordinates are the geometry layer's panel space, but
+    /// `NSImage.draw(in:)` follows the destination context and lands the bitmap upside down
+    /// there — the screen came back mirrored. The pixels themselves are top-left origin,
+    /// which is also what the crop uses, so only the drawing needs the correction.
+    private func drawSnapshot() {
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        context.saveGState()
+        context.translateBy(x: 0, y: bounds.height)
+        context.scaleBy(x: 1, y: -1)
+        context.draw(panel.image, in: CGRect(origin: .zero, size: bounds.size))
+        context.restoreGState()
     }
 
     /// Dims everything except `hole`, which is `.null` when nothing is selected yet.
