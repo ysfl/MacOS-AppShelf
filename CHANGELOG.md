@@ -16,6 +16,7 @@
 - `CaptureSpace` 把 Quartz 左上原点与 AppKit 左下原点的换算收敛到一处，跨屏偏移与倍率换算全部落在 `AppShelfCore` 的纯函数上
 - `HotKeyCenter` 从单条热键改为按槽位注册，`CaptureSettings` 与 `HotKeyStore` 分开持久化
 - `SettingsPanel.swift` 从 432 行降到 279 行：快捷工具与快捷键两节各自成文件，新增的截图节因此不必把已有文件推过规模阻断线
+- 新增 `Scripts/install-local.sh`：覆盖式装入 `/Applications`、校验签名与版本、注销同名副本的 LaunchServices 注册，`--reset-permission` 清掉旧的屏幕录制授权
 - 单元测试从 86 增至 109
 
 

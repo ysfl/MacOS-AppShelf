@@ -199,6 +199,27 @@ shasum -a 256 -c SHA256SUMS
 
 Installers are not committed; the tag workflow builds them and attaches them to the release.
 
+### 本机只保留一份 / Keep one copy per machine
+
+开发机上请只运行 `/Applications/AppShelf.app`，用 `Scripts/install-local.sh` 装入。不要直接双击
+`dist/AppShelf.app`：那份是构建产物，与安装副本同名同 bundle id，注册进 LaunchServices 之后，
+系统解析到的可能不是你以为的那一份。
+
+```bash
+./Scripts/install-local.sh                  # 构建并覆盖安装
+./Scripts/install-local.sh --reset-permission   # 同时清掉旧的屏幕录制授权记录
+```
+
+On a development machine run only `/Applications/AppShelf.app`, installed by
+`Scripts/install-local.sh`. Do not launch `dist/AppShelf.app` directly: it shares the bundle
+identifier, and once LaunchServices knows about both, the copy the system resolves may not be
+the one you granted.
+
+授权记录里存的是一份代码签名要求（csreq）。ad-hoc 签名的身份就是 cdhash，每次构建都会变，
+所以"这台机器已经授权过"对下一份构建并不成立——表现就是快捷键按下去只弹提示，或者干脆没反应。
+要么每次重建后重新勾选一次，要么改用一把稳定的本地签名证书（`codesign --sign` 换成证书名，
+Designated Requirement 就会跟着证书走，授权得以跨构建保留）。
+
 ## 开发环境要求 / Development Requirements
 
 - macOS 14.0 或更高版本。
@@ -310,6 +331,8 @@ The tag is enough: CI builds and attaches the installer.
 - `Sources/AppShelf/AppShelfApp.swift`: the SwiftUI entry point and window commands.
 - `Scripts/build-app.sh`：构建并 ad-hoc 签名 `.app`。
 - `Scripts/build-app.sh`: builds and ad-hoc signs the `.app` bundle.
+- `Scripts/install-local.sh`：整机只保留一份安装副本，覆盖式装入 `/Applications`，并注销其他注册。
+- `Scripts/install-local.sh`: keeps a single installed copy — replaces `/Applications` wholesale and unregisters the others.
 - `Scripts/build-release.sh`：把 `.app` 和说明文件封装成 DMG，并生成 `SHA256SUMS`。
 - `Scripts/build-release.sh`: packages the `.app` and usage notes into a DMG and writes `SHA256SUMS`.
 
